@@ -9,6 +9,7 @@
 	},
 
 	// --- Editor ---
+	"typescript.tsserver.experimental.enableProjectDiagnostics": false,
 	"editor.insertSpaces": false,
 	"editor.experimental.asyncTokenization": true,
 	"editor.experimental.asyncTokenizationVerification": true,
@@ -29,7 +30,7 @@
 		"editor.formatOnSave": true
 	},
 	"[rust]": {
-		"editor.defaultFormatter": "rust-lang.rust-analyzer",
+		// "editor.defaultFormatter": "rust-lang.rust-analyzer",
 		"editor.formatOnSave": true,
 	},
 	"[github-issues]": {
@@ -61,6 +62,7 @@
 		"**/package-lock.json": true,
 		"**/Cargo.lock": true,
 		"out/**": true,
+		"out-app/**": true,
 		"out-build/**": true,
 		"out-vscode/**": true,
 		"out-vscode-reh/**": true,
@@ -78,6 +80,7 @@
 		"cli/target/**": true,
 		".build/**": true,
 		"out/**": true,
+		"out-app/**": true,
 		"out-build/**": true,
 		"out-vscode/**": true,
 		"i18n/**": true,
@@ -94,7 +97,6 @@
 		"build/loader.min": true,
 		"**/*.snap": true,
 	},
-
 	// --- TypeScript ---
 	"typescript.tsdk": "node_modules/typescript/lib",
 	"typescript.preferences.importModuleSpecifier": "relative",
