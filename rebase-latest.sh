@@ -25,7 +25,8 @@ if [[ "$installed_version" != "$latest_tag" ]]; then
 fi
 
 git fetch upstream
-# We start it up again below
+# We start it up again below. This results in a clean build, so we don't have to worry
+# about issues that often happen with watchers and large changes.
 yarn kill-watchd
 
 echo $'\n'"***** Rebasing from $base_tag onto $latest_tag"
@@ -34,19 +35,22 @@ git rebase --onto "$latest_tag" "$base_tag"
 read -rp $'\nPress enter to verify git log\n'
 git log && true # ignore pipefail
 
-read -rp $'\nIf git log looks good, press enter to run build\n'
+read -rp $'\n\n***** If git log looks good, press enter to run build\n'
 
 # Copy product.json to product.overrides.json, disabling checksums
 perl -pe 's|^	"checksums": \{$|	"zzchecksums": {|' "$installed_product_json" > product.overrides.json
 
+# Ensure node version in .nvmrc is installed
+mise install
+
 echo $'\n***** Running yarn\n'
 yarn
 
-echo $'\n***** Running yarn compile\n'
-yarn compile
+echo $'\n***** About to start watch daemon.'
+echo 'YOU MUST DETACH W/ CTRL-C WHEN IT FINISHES'
+echo 'Look for: [watch-client    ] [21:20:20] Finished compilation'
+read -rp $'\nPress enter to continue\n'
+yarn watchd
 
 echo $'\n***** Running prelaunch\n'
 node build/lib/preLaunch.js
-
-# yarn exec has issues running another yarn command, so we call deemon directly
-./node_modules/deemon/src/deemon.js --detach yarn watch
