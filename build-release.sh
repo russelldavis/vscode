@@ -6,10 +6,10 @@ shopt -s failglob
 # https://github.com/microsoft/vscode/blob/3728d519bdd2e62aef588e2478e349e1e62f3b14/build/gulpfile.vscode.js#L454-L464
 # https://github.com/VSCodium/vscodium/blob/master/build.sh
 
-yarn monaco-compile-check
-yarn valid-layers-check
+npm run monaco-compile-check
+npm run valid-layers-check
 
-yarn gulp vscode-min
+npm run gulp vscode-min
 rmtrash out-app
 mv ../VSCode-darwin-arm64 out-app
 
