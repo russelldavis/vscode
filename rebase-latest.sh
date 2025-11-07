@@ -46,13 +46,11 @@ mise install
 echo $'\n***** Running npm install\n'
 npm install
 
-echo $'\n***** About to start watch daemon.'
-echo 'YOU MUST DETACH W/ CTRL-C WHEN IT FINISHES'
-echo 'Look for: [watch-client    ] [21:20:20] Finished compilation'
-read -rp $'\nPress enter to continue\n'
-npm run watchd
+# Same as npm run compile (uses the default gulp task which is 'compie'),
+# but the script for this in package.json allocates extra memory
+npm run gulp
 
 echo $'\n***** Running prelaunch\n'
-node build/lib/preLaunch.js
+node build/lib/preLaunch.ts
 
-echo $'\n***** Done. Run `npm run kill-watchd` to kill the watcher\n'
+echo $'\n***** Done *****\n'
