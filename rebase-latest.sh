@@ -2,11 +2,16 @@
 set -o physical -o errtrace -o errexit -o nounset -o pipefail
 shopt -s failglob
 
-latest_tag=$(gh api /repos/microsoft/vscode/releases/latest --jq .tag_name)
+installed_product_json="/Applications/Visual Studio Code.app/Contents/Resources/app/product.json"
+installed_version=$(jq -r .version "$installed_product_json")
 base_tag=$(git describe --tags --abbrev=0)
 
-if [[ "$base_tag" = "$latest_tag" ]]; then
-	echo "No update, latest version is still $base_tag."
+# NB: This used to get the latest release tag from VS Code and rebase to that version, making sure
+# the installed VS Code version matched. But the latest release tag on github no longer gets
+# reliably updated, so we just based everything on the installed version (which is arguably simpler
+# anyway).
+if [[ "$base_tag" = "$installed_version" ]]; then
+	echo "No update, installed version is still $base_tag. Update the installed VS Code to the version you want to rebase to."
 	if [[ "${1:-}" != "-f" ]]; then
 		echo "Run with -f to force build anyway."
 		exit
@@ -14,23 +19,13 @@ if [[ "$base_tag" = "$latest_tag" ]]; then
 	echo "Building anyway due to force mode."
 fi
 
-installed_product_json="/Applications/Visual Studio Code.app/Contents/Resources/app/product.json"
-installed_version=$(jq -r .version "$installed_product_json")
-if [[ "$installed_version" != "$latest_tag" ]]; then
-	# We check this because we copy the latest product.json below
-	echo "Installed VS Code version needs to match the latest version on github."
-	echo "Installed: $installed_version"
-	echo "Github: $latest_tag"
-	exit 1
-fi
-
 git fetch upstream
 # We start it up again below. This results in a clean build, so we don't have to worry
 # about issues that often happen with watchers and large changes.
 npm run kill-watchd
 
-echo $'\n'"***** Rebasing from $base_tag onto $latest_tag"
-git rebase --onto "$latest_tag" "$base_tag"
+echo $'\n'"***** Rebasing from $base_tag onto $installed_version"
+git rebase --onto "$installed_version" "$base_tag"
 
 read -rp $'\nPress enter to verify git log\n'
 git log && true # ignore pipefail
