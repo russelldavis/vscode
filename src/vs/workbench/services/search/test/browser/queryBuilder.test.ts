@@ -266,6 +266,159 @@ suite('QueryBuilder', () => {
 			});
 	});
 
+	test('text query includes shared russell include setting', () => {
+		mockConfigService.setUserConfiguration('search', {
+			...DEFAULT_USER_CONFIG,
+			russell: {
+				include: {
+					'**/*.md': true
+				}
+			}
+		});
+
+		assertEqualTextQueries(
+			queryBuilder.text(PATTERN_INFO, [ROOT_1_URI]),
+			{
+				contentPattern: PATTERN_INFO,
+				folderQueries: [{ folder: ROOT_1_URI }],
+				includePattern: patternsToIExpression('**/*.md'),
+				type: QueryType.Text
+			}
+		);
+	});
+
+	test('text query includes shared and text-specific russell include settings', () => {
+		mockConfigService.setUserConfiguration('search', {
+			...DEFAULT_USER_CONFIG,
+			russell: {
+				include: {
+					'**/*.md': true
+				},
+				text: {
+					include: {
+						'**/*.txt': true
+					}
+				}
+			}
+		});
+
+		assertEqualTextQueries(
+			queryBuilder.text(PATTERN_INFO, [ROOT_1_URI]),
+			{
+				contentPattern: PATTERN_INFO,
+				folderQueries: [{ folder: ROOT_1_URI }],
+				includePattern: patternsToIExpression('**/*.md', '**/*.txt'),
+				type: QueryType.Text
+			}
+		);
+	});
+
+	test('file query includes shared and file-specific russell include settings', () => {
+		mockConfigService.setUserConfiguration('search', {
+			...DEFAULT_USER_CONFIG,
+			russell: {
+				include: {
+					'**/*.md': true
+				},
+				files: {
+					include: {
+						'**/*.ts': true
+					}
+				}
+			}
+		});
+
+		assertEqualQueries(
+			queryBuilder.file([ROOT_1_NAMED_FOLDER]),
+			{
+				folderQueries: [{ folder: ROOT_1_URI }],
+				includePattern: patternsToIExpression('**/*.md', '**/*.ts'),
+				type: QueryType.File
+			}
+		);
+	});
+
+	test('russell include settings are merged with includePattern option', () => {
+		mockConfigService.setUserConfiguration('search', {
+			...DEFAULT_USER_CONFIG,
+			russell: {
+				include: {
+					'**/*.md': true
+				},
+				text: {
+					include: {
+						'**/*.txt': true
+					}
+				}
+			}
+		});
+
+		assertEqualTextQueries(
+			queryBuilder.text(PATTERN_INFO, [ROOT_1_URI], {
+				includePattern: 'foo',
+				expandPatterns: true
+			}),
+			{
+				contentPattern: PATTERN_INFO,
+				folderQueries: [{ folder: ROOT_1_URI }],
+				includePattern: patternsToIExpression(...globalGlob('foo'), '**/*.md', '**/*.txt'),
+				type: QueryType.Text
+			}
+		);
+	});
+
+	test('empty russell include settings do not change include behavior', () => {
+		mockConfigService.setUserConfiguration('search', {
+			...DEFAULT_USER_CONFIG,
+			russell: {
+				include: {},
+				files: {
+					include: {}
+				},
+				text: {
+					include: {}
+				}
+			}
+		});
+
+		assertEqualTextQueries(
+			queryBuilder.text(PATTERN_INFO, [ROOT_1_URI]),
+			{
+				contentPattern: PATTERN_INFO,
+				folderQueries: [{ folder: ROOT_1_URI }],
+				type: QueryType.Text
+			}
+		);
+	});
+
+	test('only true russell include entries are respected', () => {
+		mockConfigService.setUserConfiguration('search', {
+			...DEFAULT_USER_CONFIG,
+			russell: {
+				include: {
+					'**/*.md': true,
+					'**/*.js': false
+				},
+				text: {
+					include: {
+						'**/*.txt': true,
+						'**/*.go': 'true'
+					} as any
+				}
+			}
+		} as any);
+
+		assertEqualTextQueries(
+			queryBuilder.text(PATTERN_INFO, [ROOT_1_URI]),
+			{
+				contentPattern: PATTERN_INFO,
+				folderQueries: [{ folder: ROOT_1_URI }],
+				includePattern: patternsToIExpression('**/*.md', '**/*.txt'),
+				type: QueryType.Text
+			}
+		);
+	});
+
 	test('simple include with ./ syntax', () => {
 
 		assertEqualTextQueries(

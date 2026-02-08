@@ -428,6 +428,15 @@ export const enum SemanticSearchBehavior {
 
 export interface ISearchConfigurationProperties {
 	exclude: glob.IExpression;
+	russell?: {
+		include?: glob.IExpression;
+		files?: {
+			include?: glob.IExpression;
+		};
+		text?: {
+			include?: glob.IExpression;
+		};
+	};
 	useRipgrep: boolean;
 	/**
 	 * Use ignore file for file search.

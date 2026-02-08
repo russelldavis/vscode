@@ -198,6 +198,36 @@ configurationRegistry.registerConfiguration({
 			default: false,
 			scope: ConfigurationScope.RESOURCE
 		},
+		'search.russell.include': {
+			type: 'object',
+			default: {},
+			markdownDescription: nls.localize('search.russell.include', "Configure [glob patterns](https://aka.ms/vscode-glob-patterns) to always include in both file and text searches."),
+			additionalProperties: {
+				type: 'boolean',
+				description: nls.localize('search.russell.include.boolean', "The glob pattern to include. Set to `true` or `false` to enable or disable the pattern."),
+			},
+			scope: ConfigurationScope.WINDOW
+		},
+		'search.russell.files.include': {
+			type: 'object',
+			default: {},
+			markdownDescription: nls.localize('search.russell.files.include', "Configure [glob patterns](https://aka.ms/vscode-glob-patterns) to always include in file searches."),
+			additionalProperties: {
+				type: 'boolean',
+				description: nls.localize('search.russell.files.include.boolean', "The glob pattern to include. Set to `true` or `false` to enable or disable the pattern."),
+			},
+			scope: ConfigurationScope.WINDOW
+		},
+		'search.russell.text.include': {
+			type: 'object',
+			default: {},
+			markdownDescription: nls.localize('search.russell.text.include', "Configure [glob patterns](https://aka.ms/vscode-glob-patterns) to always include in text searches."),
+			additionalProperties: {
+				type: 'boolean',
+				description: nls.localize('search.russell.text.include.boolean', "The glob pattern to include. Set to `true` or `false` to enable or disable the pattern."),
+			},
+			scope: ConfigurationScope.WINDOW
+		},
 		'search.quickOpen.includeSymbols': {
 			type: 'boolean',
 			description: nls.localize('search.quickOpen.includeSymbols', "Whether to include results from a global symbol search in the file results for Quick Open."),

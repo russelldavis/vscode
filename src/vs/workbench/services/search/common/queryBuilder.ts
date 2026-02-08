@@ -147,8 +147,13 @@ export class QueryBuilder {
 		});
 
 		const commonQuery = this.commonQuery(folderResources?.map(toWorkspaceFolder), options);
+		const includePattern = {
+			...commonQuery.includePattern,
+			...this.getConfiguredIncludePattern(QueryType.Text)
+		};
 		return {
 			...commonQuery,
+			includePattern,
 			type: QueryType.Text,
 			contentPattern,
 			previewOptions: options.previewOptions,
@@ -216,8 +221,13 @@ export class QueryBuilder {
 
 	file(folders: (IWorkspaceFolderData | URI)[], options: IFileQueryBuilderOptions = {}): IFileQuery {
 		const commonQuery = this.commonQuery(folders, options);
+		const includePattern = {
+			...commonQuery.includePattern,
+			...this.getConfiguredIncludePattern(QueryType.File)
+		};
 		return {
 			...commonQuery,
+			includePattern,
 			type: QueryType.File,
 			filePattern: options.filePattern
 				? options.filePattern.trim()
@@ -226,6 +236,18 @@ export class QueryBuilder {
 			sortByScore: options.sortByScore,
 			cacheKey: options.cacheKey,
 			shouldGlobMatchFilePattern: options.shouldGlobSearch
+		};
+	}
+
+	private getConfiguredIncludePattern(queryType: QueryType.File | QueryType.Text): glob.IExpression | undefined {
+		const searchConfig = this.configurationService.getValue<ISearchConfiguration>();
+		const queryTypeInclude = queryType === QueryType.File ?
+			searchConfig.search?.russell?.files?.include :
+			searchConfig.search?.russell?.text?.include;
+
+		return {
+			...searchConfig.search?.russell?.include,
+			...queryTypeInclude
 		};
 	}
 
