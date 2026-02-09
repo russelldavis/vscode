@@ -365,6 +365,33 @@ suite('RipgrepTextSearchEngine', () => {
 				[['foo/*bar/something/**'], ['-g', '!*', '-g', '/foo', '-g', '/foo/*bar', '-g', '/foo/*bar/something', '-g', '/foo/*bar/something/**']],
 			].forEach(([includes, expectedFromIncludes]) => testGetRgArgs(<string[]>includes, <string[]>expectedFromIncludes)));
 		});
+
+		test('adds additional positional paths from folder options', () => {
+			const query: TextSearchQuery2 = {
+				pattern: 'test'
+			};
+			const folderOptions = {
+				includes: [],
+				excludes: [],
+				useIgnoreFiles: {
+					local: false,
+					global: false,
+					parent: false
+				},
+				followSymlinks: false,
+				folder: URI.file('/some/folder'),
+				encoding: 'utf8',
+				russellAdditionalPaths: ['.dev.vars', 'nested/file.txt']
+			} as RipgrepTextSearchOptions['folderOptions'] & { russellAdditionalPaths: string[] };
+
+			const options: RipgrepTextSearchOptions = {
+				folderOptions,
+				maxResults: 1000,
+			};
+
+			const result = getRgArgs(query, options);
+			assert.deepStrictEqual(result.slice(-3), ['.', '.dev.vars', 'nested/file.txt']);
+		});
 	});
 
 	test('brace expansion for ripgrep', () => {

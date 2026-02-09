@@ -266,12 +266,12 @@ suite('QueryBuilder', () => {
 			});
 	});
 
-	test('text query includes shared russell include setting', () => {
+	test('text query adds shared russell literal path setting to russellExtraFileResources', () => {
 		mockConfigService.setUserConfiguration('search', {
 			...DEFAULT_USER_CONFIG,
 			russell: {
 				include: {
-					'**/*.md': true
+					'foo.md': true
 				}
 			}
 		});
@@ -281,22 +281,22 @@ suite('QueryBuilder', () => {
 			{
 				contentPattern: PATTERN_INFO,
 				folderQueries: [{ folder: ROOT_1_URI }],
-				includePattern: patternsToIExpression('**/*.md'),
+				russellExtraFileResources: [getUri('/foo/root1/foo.md')],
 				type: QueryType.Text
 			}
 		);
 	});
 
-	test('text query includes shared and text-specific russell include settings', () => {
+	test('text query adds shared and text-specific russell literal path settings to russellExtraFileResources', () => {
 		mockConfigService.setUserConfiguration('search', {
 			...DEFAULT_USER_CONFIG,
 			russell: {
 				include: {
-					'**/*.md': true
+					'foo.md': true
 				},
 				text: {
 					include: {
-						'**/*.txt': true
+						'bar.txt': true
 					}
 				}
 			}
@@ -307,22 +307,22 @@ suite('QueryBuilder', () => {
 			{
 				contentPattern: PATTERN_INFO,
 				folderQueries: [{ folder: ROOT_1_URI }],
-				includePattern: patternsToIExpression('**/*.md', '**/*.txt'),
+				russellExtraFileResources: [getUri('/foo/root1/foo.md'), getUri('/foo/root1/bar.txt')],
 				type: QueryType.Text
 			}
 		);
 	});
 
-	test('file query includes shared and file-specific russell include settings', () => {
+	test('file query adds shared and file-specific russell literal path settings to russellExtraFileResources', () => {
 		mockConfigService.setUserConfiguration('search', {
 			...DEFAULT_USER_CONFIG,
 			russell: {
 				include: {
-					'**/*.md': true
+					'foo.md': true
 				},
 				files: {
 					include: {
-						'**/*.ts': true
+						'baz.ts': true
 					}
 				}
 			}
@@ -332,22 +332,22 @@ suite('QueryBuilder', () => {
 			queryBuilder.file([ROOT_1_NAMED_FOLDER]),
 			{
 				folderQueries: [{ folder: ROOT_1_URI }],
-				includePattern: patternsToIExpression('**/*.md', '**/*.ts'),
+				russellExtraFileResources: [getUri('/foo/root1/foo.md'), getUri('/foo/root1/baz.ts')],
 				type: QueryType.File
 			}
 		);
 	});
 
-	test('russell include settings are merged with includePattern option', () => {
+	test('russell settings are ignored when includePattern option is set', () => {
 		mockConfigService.setUserConfiguration('search', {
 			...DEFAULT_USER_CONFIG,
 			russell: {
 				include: {
-					'**/*.md': true
+					'foo.md': true
 				},
 				text: {
 					include: {
-						'**/*.txt': true
+						'bar.txt': true
 					}
 				}
 			}
@@ -361,7 +361,7 @@ suite('QueryBuilder', () => {
 			{
 				contentPattern: PATTERN_INFO,
 				folderQueries: [{ folder: ROOT_1_URI }],
-				includePattern: patternsToIExpression(...globalGlob('foo'), '**/*.md', '**/*.txt'),
+				includePattern: patternsToIExpression(...globalGlob('foo')),
 				type: QueryType.Text
 			}
 		);
@@ -396,13 +396,13 @@ suite('QueryBuilder', () => {
 			...DEFAULT_USER_CONFIG,
 			russell: {
 				include: {
-					'**/*.md': true,
-					'**/*.js': false
+					'foo.md': true,
+					'bar.js': false
 				},
 				text: {
 					include: {
-						'**/*.txt': true,
-						'**/*.go': 'true'
+						'baz.txt': true,
+						'qux.go': 'true'
 					} as any
 				}
 			}
@@ -413,7 +413,34 @@ suite('QueryBuilder', () => {
 			{
 				contentPattern: PATTERN_INFO,
 				folderQueries: [{ folder: ROOT_1_URI }],
-				includePattern: patternsToIExpression('**/*.md', '**/*.txt'),
+				russellExtraFileResources: [getUri('/foo/root1/foo.md'), getUri('/foo/root1/baz.txt')],
+				type: QueryType.Text
+			}
+		);
+	});
+
+	test('glob-like russell entries are ignored', () => {
+		mockConfigService.setUserConfiguration('search', {
+			...DEFAULT_USER_CONFIG,
+			russell: {
+				include: {
+					'**/*.md': true,
+					'foo.md': true
+				},
+				text: {
+					include: {
+						'bar/*.txt': true
+					}
+				}
+			}
+		});
+
+		assertEqualTextQueries(
+			queryBuilder.text(PATTERN_INFO, [ROOT_1_URI]),
+			{
+				contentPattern: PATTERN_INFO,
+				folderQueries: [{ folder: ROOT_1_URI }],
+				russellExtraFileResources: [getUri('/foo/root1/foo.md')],
 				type: QueryType.Text
 			}
 		);
@@ -1399,6 +1426,11 @@ export function assertEqualQueries(actual: ITextQuery | IFileQuery, expected: IT
 		assert.deepStrictEqual(actual.extraFileResources!.map(extraFile => extraFile.fsPath), expected.extraFileResources.map(extraFile => extraFile.fsPath));
 		delete expected.extraFileResources;
 		delete actual.extraFileResources;
+	}
+	if (expected.russellExtraFileResources) {
+		assert.deepStrictEqual(actual.russellExtraFileResources!.map(extraFile => extraFile.fsPath), expected.russellExtraFileResources.map(extraFile => extraFile.fsPath));
+		delete expected.russellExtraFileResources;
+		delete actual.russellExtraFileResources;
 	}
 
 	delete actual.usingSearchPaths;

@@ -406,6 +406,7 @@ function getNumLinesAndLastNewlineLength(text: string): { numLines: number; last
 // exported for testing
 export function getRgArgs(query: TextSearchQuery2, options: RipgrepTextSearchOptions): string[] {
 	const args = ['--hidden', '--no-require-git'];
+	const russellAdditionalPaths = (options.folderOptions as { russellAdditionalPaths?: string[] }).russellAdditionalPaths;
 	args.push(query.isCaseSensitive ? '--case-sensitive' : '--ignore-case');
 
 	const { doubleStarIncludes, otherIncludes } = groupBy(
@@ -525,6 +526,9 @@ export function getRgArgs(query: TextSearchQuery2, options: RipgrepTextSearchOpt
 	}
 
 	args.push('.');
+	if (russellAdditionalPaths?.length) {
+		args.push(...russellAdditionalPaths);
+	}
 
 	return args;
 }

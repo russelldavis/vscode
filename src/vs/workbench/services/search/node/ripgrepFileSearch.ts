@@ -10,6 +10,7 @@ import { normalizeNFD } from '../../../../base/common/normalization.js';
 import * as extpath from '../../../../base/common/extpath.js';
 import { isMacintosh as isMac } from '../../../../base/common/platform.js';
 import * as strings from '../../../../base/common/strings.js';
+import { URI } from '../../../../base/common/uri.js';
 import { IFileQuery, IFolderQuery } from '../common/search.js';
 import { anchorGlob } from './ripgrepSearchUtils.js';
 import { rgPath } from '@vscode/ripgrep';
@@ -29,7 +30,7 @@ export function spawnRipgrepCmd(config: IFileQuery, folderQuery: IFolderQuery, i
 	};
 }
 
-function getRgArgs(config: IFileQuery, folderQuery: IFolderQuery, includePattern?: glob.IExpression, excludePattern?: glob.IExpression, numThreads?: number) {
+export function getRgArgs(config: IFileQuery, folderQuery: IFolderQuery, includePattern?: glob.IExpression, excludePattern?: glob.IExpression, numThreads?: number) {
 	const args = ['--files', '--hidden', '--case-sensitive', '--no-require-git'];
 
 	// includePattern can't have siblingClauses
@@ -79,11 +80,40 @@ function getRgArgs(config: IFileQuery, folderQuery: IFolderQuery, includePattern
 	if (folderQuery.disregardGlobalIgnoreFiles) {
 		args.push('--no-ignore-global');
 	}
+	args.push('--');
+	args.push('.');
+	args.push(...resolveAdditionalPathArgs(folderQuery, config.russellExtraFileResources));
 
 	return {
 		args,
 		siblingClauses: rgGlobs.siblingClauses
 	};
+}
+
+function resolveAdditionalPathArgs(folderQuery: IFolderQuery, russellExtraFileResources: URI[] | undefined): string[] {
+	if (!russellExtraFileResources?.length || folderQuery.folder.scheme !== 'file') {
+		return [];
+	}
+
+	const additionalPathArgs = new Set<string>();
+	for (const extraFileResource of russellExtraFileResources) {
+		if (extraFileResource.scheme !== 'file') {
+			continue;
+		}
+
+		if (!extpath.isEqualOrParent(extraFileResource.fsPath, folderQuery.folder.fsPath)) {
+			continue;
+		}
+
+		const relativePath = path.relative(folderQuery.folder.fsPath, extraFileResource.fsPath);
+		if (!relativePath.length || relativePath === '.') {
+			continue;
+		}
+
+		additionalPathArgs.add(relativePath);
+	}
+
+	return Array.from(additionalPathArgs);
 }
 
 interface IRgGlobResult {

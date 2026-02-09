@@ -5,8 +5,11 @@
 
 import assert from 'assert';
 import * as platform from '../../../../../base/common/platform.js';
+import * as path from '../../../../../base/common/path.js';
+import { URI } from '../../../../../base/common/uri.js';
 import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../../base/test/common/utils.js';
-import { fixDriveC, getAbsoluteGlob } from '../../node/ripgrepFileSearch.js';
+import { IFileQuery, IFolderQuery, QueryType } from '../../common/search.js';
+import { fixDriveC, getAbsoluteGlob, getRgArgs } from '../../node/ripgrepFileSearch.js';
 
 suite('RipgrepFileSearch - etc', () => {
 	ensureNoDisposablesAreLeakedInTestSuite();
@@ -38,5 +41,26 @@ suite('RipgrepFileSearch - etc', () => {
 			// absolute paths are not resolved further
 			['/', '/project/folder', '/project/folder'],
 		].forEach(testGetAbsGlob);
+	});
+
+	test('getRgArgs adds additional positional paths from russellExtraFileResources', () => {
+		const folder = URI.file(platform.isWindows ? 'C:\\workspace' : '/workspace');
+		const folderQuery: IFolderQuery = { folder };
+		const config: IFileQuery = {
+			type: QueryType.File,
+			folderQueries: [folderQuery],
+			russellExtraFileResources: [
+				URI.file(path.join(folder.fsPath, 'a.txt')),
+				URI.file(path.join(folder.fsPath, 'nested', 'b.txt')),
+				URI.file(platform.isWindows ? 'C:\\other\\c.txt' : '/other/c.txt'),
+			]
+		};
+
+		const args = getRgArgs(config, folderQuery).args;
+		assert.ok(args.includes('--'));
+		assert.ok(args.includes('.'));
+		assert.ok(args.includes(path.relative(folder.fsPath, path.join(folder.fsPath, 'a.txt'))));
+		assert.ok(args.includes(path.relative(folder.fsPath, path.join(folder.fsPath, 'nested', 'b.txt'))));
+		assert.ok(!args.includes(path.relative(folder.fsPath, platform.isWindows ? 'C:\\other\\c.txt' : '/other/c.txt')));
 	});
 });

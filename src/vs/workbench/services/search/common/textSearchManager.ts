@@ -8,6 +8,7 @@ import { CancellationToken, CancellationTokenSource } from '../../../../base/com
 import { toErrorMessage } from '../../../../base/common/errorMessage.js';
 import { Schemas } from '../../../../base/common/network.js';
 import * as path from '../../../../base/common/path.js';
+import * as extpath from '../../../../base/common/extpath.js';
 import * as resources from '../../../../base/common/resources.js';
 import { URI } from '../../../../base/common/uri.js';
 import { FolderQuerySearchTree } from './folderQuerySearchTree.js';
@@ -210,6 +211,24 @@ export class TextSearchManager {
 			}];
 		}
 		const excludes = excludeToGlobPattern(excludePattern);
+		const additionalPathSet = new Set<string>();
+		this.query.russellExtraFileResources?.forEach(extraFileResource => {
+			if (extraFileResource.scheme !== Schemas.file || fq.folder.scheme !== Schemas.file) {
+				return;
+			}
+
+			if (!extpath.isEqualOrParent(extraFileResource.fsPath, fq.folder.fsPath)) {
+				return;
+			}
+
+			const relativePath = path.relative(fq.folder.fsPath, extraFileResource.fsPath);
+			if (!relativePath.length || relativePath === '.') {
+				return;
+			}
+
+			additionalPathSet.add(relativePath);
+		});
+		const russellAdditionalPaths = Array.from(additionalPathSet.values());
 
 		const options = {
 			folder: URI.from(fq.folder),
@@ -222,6 +241,7 @@ export class TextSearchManager {
 			},
 			followSymlinks: !fq.ignoreSymlinks,
 			encoding: (fq.fileEncoding && this.fileUtils.toCanonicalName(fq.fileEncoding)) ?? '',
+			russellAdditionalPaths
 		};
 		return options;
 	}

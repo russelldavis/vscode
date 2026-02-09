@@ -147,13 +147,10 @@ export class QueryBuilder {
 		});
 
 		const commonQuery = this.commonQuery(folderResources?.map(toWorkspaceFolder), options);
-		const includePattern = {
-			...commonQuery.includePattern,
-			...this.getConfiguredIncludePattern(QueryType.Text)
-		};
+		const russellExtraFileResources = this.getRussellExtraFileResources(folderResources?.map(toWorkspaceFolder), QueryType.Text, options.includePattern);
 		return {
 			...commonQuery,
-			includePattern,
+			russellExtraFileResources,
 			type: QueryType.Text,
 			contentPattern,
 			previewOptions: options.previewOptions,
@@ -221,13 +218,10 @@ export class QueryBuilder {
 
 	file(folders: (IWorkspaceFolderData | URI)[], options: IFileQueryBuilderOptions = {}): IFileQuery {
 		const commonQuery = this.commonQuery(folders, options);
-		const includePattern = {
-			...commonQuery.includePattern,
-			...this.getConfiguredIncludePattern(QueryType.File)
-		};
+		const russellExtraFileResources = this.getRussellExtraFileResources(folders, QueryType.File, options.includePattern);
 		return {
 			...commonQuery,
-			includePattern,
+			russellExtraFileResources,
 			type: QueryType.File,
 			filePattern: options.filePattern
 				? options.filePattern.trim()
@@ -239,16 +233,51 @@ export class QueryBuilder {
 		};
 	}
 
-	private getConfiguredIncludePattern(queryType: QueryType.File | QueryType.Text): glob.IExpression | undefined {
+	private getRussellExtraFileResources(folderResources: (IWorkspaceFolderData | URI)[] | undefined, queryType: QueryType.File | QueryType.Text, includePattern: ISearchPathPatternBuilder | undefined): URI[] | undefined {
+		if (typeof includePattern !== 'undefined') {
+			return undefined;
+		}
+
+		const configuredPaths = this.getConfiguredRussellLiteralPaths(queryType);
+		if (!configuredPaths.length) {
+			return undefined;
+		}
+
+		const roots = (folderResources && folderResources.length ? folderResources : this.workspaceContextService.getWorkspace().folders)
+			.map(folder => URI.isUri(folder) ? folder : folder.uri)
+			.filter(folder => folder.scheme === Schemas.file);
+		const deduped = new Map<string, URI>();
+		for (const configuredPath of configuredPaths) {
+			if (path.isAbsolute(configuredPath)) {
+				const resolvedPath = URI.file(path.normalize(configuredPath));
+				deduped.set(resolvedPath.toString(), resolvedPath);
+				continue;
+			}
+
+			for (const root of roots) {
+				const resolvedPath = URI.file(path.join(root.fsPath, configuredPath));
+				deduped.set(resolvedPath.toString(), resolvedPath);
+			}
+		}
+
+		const merged = Array.from(deduped.values());
+		return merged.length ? merged : undefined;
+	}
+
+	private getConfiguredRussellLiteralPaths(queryType: QueryType.File | QueryType.Text): string[] {
 		const searchConfig = this.configurationService.getValue<ISearchConfiguration>();
 		const queryTypeInclude = queryType === QueryType.File ?
 			searchConfig.search?.russell?.files?.include :
 			searchConfig.search?.russell?.text?.include;
-
-		return {
+		const merged = {
 			...searchConfig.search?.russell?.include,
 			...queryTypeInclude
 		};
+		return Object.keys(merged).filter(pattern => merged[pattern] === true && !this.hasGlobCharacters(pattern)).map(normalizeSlashes);
+	}
+
+	private hasGlobCharacters(pattern: string): boolean {
+		return /[*?[\]{}()]/.test(pattern);
 	}
 
 	private handleIncludeExclude(pattern: string | string[] | undefined, expandPatterns: boolean | undefined): ISearchPathsInfo {

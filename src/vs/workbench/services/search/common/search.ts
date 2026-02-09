@@ -98,6 +98,7 @@ export interface ICommonQueryProps<U extends UriComponents> {
 	includePattern?: glob.IExpression;
 	excludePattern?: glob.IExpression;
 	extraFileResources?: U[];
+	russellExtraFileResources?: U[];
 
 	onlyOpenEditors?: boolean;
 

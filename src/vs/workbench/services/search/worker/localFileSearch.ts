@@ -320,6 +320,7 @@ function reviveQueryProps(queryProps: ICommonQueryProps<UriComponents>): ICommon
 	return {
 		...queryProps,
 		extraFileResources: queryProps.extraFileResources?.map(r => URI.revive(r)),
+		russellExtraFileResources: queryProps.russellExtraFileResources?.map(r => URI.revive(r)),
 		folderQueries: queryProps.folderQueries.map(fq => reviveFolderQuery(fq)),
 	};
 }

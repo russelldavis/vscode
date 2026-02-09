@@ -226,6 +226,7 @@ export class SearchService extends Disposable implements ISearchService {
 		query.folderQueries?.forEach(fq => schemes.add(fq.folder.scheme));
 
 		query.extraFileResources?.forEach(extraFile => schemes.add(extraFile.scheme));
+		query.russellExtraFileResources?.forEach(extraFile => schemes.add(extraFile.scheme));
 
 		return schemes;
 	}
